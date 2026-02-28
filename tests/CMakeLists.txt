@@ -9,18 +9,12 @@ if(NOT Catch2_FOUND)
     FetchContent_MakeAvailable(Catch2)
 endif()
 
-if(BUILD_E2E)
-    file(GLOB_RECURSE test_sources
-        CONFIGURE_DEPENDS
-        test_*.cpp
-        e2e/test_*.cpp
-    )
-else()
-    file(GLOB_RECURSE test_sources
-        CONFIGURE_DEPENDS
-        test_*.cpp
-    )
+file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS test_*.cpp)
+
+if(NOT BUILD_E2E)
+    list(FILTER test_sources EXCLUDE REGEX "e2e/.*")
 endif()
+
 
 add_executable(tests
     ${test_sources}

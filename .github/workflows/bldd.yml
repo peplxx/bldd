@@ -1,0 +1,100 @@
+name: bldd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  SOURCE_FILES: "src/ inlcude/ tests/"
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.10.5"
+
+      - name: Install dependencies
+        run: |
+          uv sync
+
+      - name: Run pre-commit hooks
+        run: |
+          uv run pre-commit run --files ${{ env.SOURCE_FILES }} --show-diff-on-failure
+
+      - name: Annotate with pre-commit results
+        if: failure()
+        run: |
+          echo "::error::Pre-commit hooks failed. Please run 'pre-commit run --all-files' locally and commit the changes."
+
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: "latest"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential ninja-build catch2
+
+      - name: Cache CMake build
+        uses: actions/cache@v4
+        with:
+          path: |
+            build
+            ~/.cache/ccache
+          key: ${{ runner.os }}-build-${{ hashFiles('**/CMakeLists.txt', '**/src/**', '**/include/**') }}
+          restore-keys: |
+            ${{ runner.os }}-build-
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ccache-${{ hashFiles('**/CMakeLists.txt', '**/src/**', '**/include/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-
+          max-size: 500M
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -G Ninja
+
+      - name: Show ccache stats
+        run: ccache -s
+
+      - name: Build
+        run: |
+          cmake --build build --config Release -j $(nproc)
+
+      - name: Run tests
+        run: |
+          ctest --test-dir build \
+            --output-on-failure \
+            --verbose \
+            -j $(nproc)
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results
+          path: build/Testing/
