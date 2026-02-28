@@ -28,6 +28,8 @@ ElfParser::ElfParser(std::string const& file_path)
     valid_ = pimpl_->loaded;
 }
 
+ElfParser::~ElfParser() = default;
+
 bool ElfParser::is_executable() const
 {
     if (!valid_ || !pimpl_->loaded) {

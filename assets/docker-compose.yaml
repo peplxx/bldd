@@ -1,0 +1,15 @@
+
+
+
+services:
+  playground:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bldd-playground
+    volumes:
+      - ./test-sources:/workspace/sources
+      - ../scripts:/workspace/scripts
+    stdin_open: true
+    tty: true
+    command: /workspace/scripts/playground-startup.sh

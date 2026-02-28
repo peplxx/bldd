@@ -10,7 +10,7 @@ namespace bldd {
 class ElfParser {
 public:
     explicit ElfParser(std::string const& file_path);
-    ~ElfParser() = default;
+    ~ElfParser();
 
     // Delete copy and move operations
     ElfParser(ElfParser const&) = delete;
