@@ -46,11 +46,10 @@
             "command": "cmake",
             "args": [
                 "-B",
-                "${workspaceFolder}/stg-generator/build",
+                "${workspaceFolder}/build",
                 "-S",
-                "${workspaceFolder}/stg-generator",
+                "${workspaceFolder}",
                 "-DCMAKE_BUILD_TYPE=Debug",
-                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
             ],
             "group": "build",
             "problemMatcher": [],
