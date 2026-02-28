@@ -1,7 +1,11 @@
 #include "bldd/elf_parser.h"
 #include <catch2/catch_test_macros.hpp>
 
+namespace {
+
 using namespace bldd;
+
+}
 
 TEST_CASE("ElfParser handles invalid files", "[elf_parser]")
 {
