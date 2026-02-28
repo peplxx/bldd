@@ -31,3 +31,5 @@ repos:
         name: "ruff: formatting"
       - id: ruff
         name: "ruff: linting"
+
+exclude: .*version
