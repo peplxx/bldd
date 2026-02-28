@@ -62,7 +62,7 @@ Architecture ElfParser::get_architecture() const
     }
 }
 
-std::vector<std::string> ElfParser::get_needed_libraries() const
+std::vector<std::string> ElfParser::get_libraries() const
 {
     std::vector<std::string> libraries;
 

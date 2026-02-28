@@ -1,6 +1,6 @@
+#include <iostream>
 #include <openssl/evp.h>
 #include <openssl/sha.h>
-#include <stdio.h>
 
 int main()
 {
@@ -10,7 +10,7 @@ int main()
     SHA256_Update(&sha256, "test", 4);
     SHA256_Final(hash, &sha256);
 
-    printf("SHA256 hash computed\n");
-    printf("OpenSSL version: %s\n", OpenSSL_version(0));
+    std::cout << "SHA256 hash computed\n";
+    std::cout << "OpenSSL version: " << OpenSSL_version(0) << '\n';
     return 0;
 }

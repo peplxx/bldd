@@ -21,11 +21,6 @@ target_include_directories(bldd_lib
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(LIBELF_FOUND)
-    target_include_directories(bldd_lib PRIVATE ${LIBELF_INCLUDE_DIRS})
-    target_link_libraries(bldd_lib PRIVATE ${LIBELF_LIBRARIES})
-endif()
-
 
 add_executable(bldd
     main.cpp

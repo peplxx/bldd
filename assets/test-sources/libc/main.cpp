@@ -1,7 +1,7 @@
-#include <iostream>
+#include <stdio.h>
 
 int main()
 {
-    std::cout << "Basic Application" << '\n';
+    printf("Basic Application \n");
     return 0;
 }

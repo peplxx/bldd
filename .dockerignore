@@ -1,0 +1,9 @@
+*
+!src/
+!tests/
+!include/
+!cmake/
+!CMakeLists.txt
+
+!pyproject.toml
+!uv.lock

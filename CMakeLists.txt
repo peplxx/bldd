@@ -47,6 +47,8 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
 
 option(BUILD_TESTING "Build tests" ON)
+option(BUILD_E2E "Build e2e tests" OFF)
+
 
 add_subdirectory(external)
 add_subdirectory(src)

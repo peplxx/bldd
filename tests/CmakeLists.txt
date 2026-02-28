@@ -9,14 +9,28 @@ if(NOT Catch2_FOUND)
     FetchContent_MakeAvailable(Catch2)
 endif()
 
-file(GLOB_RECURSE test_sources
-    CONFIGURE_DEPENDS
-    test_*.cpp
-)
+if(BUILD_E2E)
+    file(GLOB_RECURSE test_sources
+        CONFIGURE_DEPENDS
+        test_*.cpp
+        e2e/test_*.cpp
+    )
+else()
+    file(GLOB_RECURSE test_sources
+        CONFIGURE_DEPENDS
+        test_*.cpp
+    )
+endif()
 
 add_executable(tests
     ${test_sources}
 )
+
+if(BUILD_E2E)
+    set(BUILD_E2E TRUE)
+    target_compile_definitions(tests PRIVATE BUILD_E2E=1)
+endif()
+
 target_link_libraries(tests PRIVATE
     bldd_lib
     Catch2::Catch2WithMain

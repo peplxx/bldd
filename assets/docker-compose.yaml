@@ -8,8 +8,15 @@ services:
       dockerfile: Dockerfile
     container_name: bldd-playground
     volumes:
-      - ./test-sources:/workspace/sources
-      - ../scripts:/workspace/scripts
+      - ./test-sources:/workspace/targets
+      - ../scripts:/scripts
+
+      - ../:/workspace/bldd
+
+      - build-cache:/workspace/bldd/build
     stdin_open: true
     tty: true
-    command: /workspace/scripts/playground-startup.sh
+    command: /scripts/playground-startup.sh
+
+volumes:
+  build-cache:

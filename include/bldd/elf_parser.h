@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -24,7 +25,7 @@ public:
 
     Architecture get_architecture() const;
 
-    std::vector<std::string> get_needed_libraries() const;
+    std::vector<std::string> get_libraries() const;
 
 private:
     std::string file_path_;
