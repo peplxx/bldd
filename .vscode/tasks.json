@@ -61,7 +61,7 @@
             "command": "cmake",
             "args": [
                 "--build",
-                "${workspaceFolder}/stg-generator/build",
+                "${workspaceFolder}/build",
                 "--target",
                 "clean"
             ],

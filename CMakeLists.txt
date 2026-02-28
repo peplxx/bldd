@@ -15,9 +15,6 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     # Nicely support folders in IDEs
     set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-    # Testing only available if this is the main app
-    include(CTest)
-
     # Docs only available if this is the main app
     find_package(Doxygen)
     if(Doxygen_FOUND)
@@ -50,9 +47,6 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
 
 option(BUILD_TESTING "Build tests" ON)
-option(ENABLE_COVERAGE "Enable coverage reporting" OFF)
-option(USE_SYSTEM_LIBS "Use system libraries instead of bundled" ON)
-
 
 add_subdirectory(external)
 add_subdirectory(src)

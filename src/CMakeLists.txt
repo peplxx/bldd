@@ -1,6 +1,6 @@
 
-add_library(bldd_lib
-    lib.cpp
+add_library(bldd_lib STATIC
+    elf_parser.cpp
 )
 
 
@@ -8,6 +8,7 @@ target_link_libraries(bldd_lib
     PRIVATE
     project_options
     project_warnings
+    elf_support
     Threads::Threads
     ${FILESYSTEM_LIBRARY}
 )
