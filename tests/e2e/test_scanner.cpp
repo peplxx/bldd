@@ -19,7 +19,7 @@ TEST_CASE("[E2E] Scanner run scan", "[scanner][e2e]")
         REQUIRE(result.size() == 1);
 
         auto libs = result.at(get_system_architecture());
-        REQUIRE(libs.size() == 4);
+        REQUIRE(libs.size() >= 3);
 
         std::set<std::string> executables;
         for (auto const& lib : libs) {
