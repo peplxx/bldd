@@ -15,4 +15,3 @@ message(STATUS "ELFIO include dir: ${ELFIO_INCLUDE_DIR}")
 add_library(elf_support INTERFACE)
 
 target_include_directories(elf_support SYSTEM INTERFACE ${ELFIO_INCLUDE_DIR})
-target_compile_definitions(elf_support INTERFACE USE_ELFIO=1)

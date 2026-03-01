@@ -1,4 +1,17 @@
 find_package(Catch2 3 QUIET)
+
+if(NOT Catch2_FOUND)
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.13.0
+    )
+    FetchContent_MakeAvailable(Catch2)
+
+    list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+endif()
+
+
 file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS test_*.cpp)
 
 if(NOT BUILD_E2E)
@@ -20,10 +33,12 @@ target_link_libraries(tests PRIVATE
     Catch2::Catch2WithMain
 )
 
+
 target_include_directories(tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
 
 include(CTest)
 include(Catch)

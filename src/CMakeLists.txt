@@ -1,6 +1,14 @@
 
+file(
+    GLOB_RECURSE
+    bldd_lib_sources
+    CONFIGURE_DEPENDS
+    lib/*.cpp
+)
+
+
 add_library(bldd_lib STATIC
-    elf_parser.cpp
+    ${bldd_lib_sources}
 )
 
 

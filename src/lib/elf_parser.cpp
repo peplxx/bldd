@@ -1,14 +1,8 @@
 #include "bldd/elf_parser.h"
-
-#ifdef USE_ELFIO
-#    include <elfio/elfio.hpp>
-#else
-#    error "ELFIO not available. Run cmake to fetch it."
-#endif
+#include <elfio/elfio.hpp>
 
 namespace bldd {
 
-// Implementation struct
 struct ElfParser::Impl {
     ELFIO::elfio reader;
     bool loaded;
