@@ -13,9 +13,8 @@ add_library(bldd_lib STATIC
 
 
 target_link_libraries(bldd_lib
-    PUBLIC
-        LIEF::LIEF
     PRIVATE
+    elf_support
     project_options
     project_warnings
     Threads::Threads

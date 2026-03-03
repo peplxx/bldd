@@ -41,12 +41,7 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(LIEF)
 
-# Manually create imported target from prebuilt package
-if(APPLE)
-    set(LIEF_LIB_NAME "libLIEF.a")
-else()
-    set(LIEF_LIB_NAME "libLIEF.a")
-endif()
+set(LIEF_LIB_NAME "libLIEF.a")
 
 set(LIEF_INCLUDE_DIR "${lief_SOURCE_DIR}/include")
 set(LIEF_LIB_FILE   "${lief_SOURCE_DIR}/lib/${LIEF_LIB_NAME}")
@@ -62,8 +57,8 @@ if(NOT EXISTS "${LIEF_LIB_FILE}")
     message(FATAL_ERROR "LIEF library not found: ${LIEF_LIB_FILE}")
 endif()
 
-add_library(LIEF::LIEF STATIC IMPORTED GLOBAL)
-set_target_properties(LIEF::LIEF PROPERTIES
+add_library(elf_support STATIC IMPORTED GLOBAL)
+set_target_properties(elf_support PROPERTIES
     IMPORTED_LOCATION             "${LIEF_LIB_FILE}"
     INTERFACE_INCLUDE_DIRECTORIES "${LIEF_INCLUDE_DIR}"
 )
