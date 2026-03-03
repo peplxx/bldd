@@ -1,10 +1,10 @@
 #include "bldd/elf_parser.h"
-#include <elfio/elfio.hpp>
+#include <LIEF/ELF.hpp>
 
 namespace bldd {
 
 struct ElfParser::Impl {
-    ELFIO::elfio reader;
+    std::unique_ptr<LIEF::ELF::Binary> binary;
     bool loaded;
 
     Impl()
@@ -18,38 +18,47 @@ ElfParser::ElfParser(std::string const& file_path)
     , valid_(false)
     , pimpl_(std::make_unique<Impl>())
 {
-    pimpl_->loaded = pimpl_->reader.load(file_path);
-    valid_ = pimpl_->loaded;
+    try {
+        pimpl_->binary = LIEF::ELF::Parser::parse(file_path);
+        if (pimpl_->binary != nullptr) {
+            pimpl_->loaded = true;
+            valid_ = true;
+        }
+    } catch (std::exception const& e) {
+        pimpl_->loaded = false;
+        valid_ = false;
+    }
 }
 
 ElfParser::~ElfParser() = default;
 
 bool ElfParser::is_executable() const
 {
-    if (!valid_ || !pimpl_->loaded) {
+    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
         return false;
     }
 
-    auto type = pimpl_->reader.get_type();
-    return type == ELFIO::ET_EXEC || type == ELFIO::ET_DYN;
+    auto type = pimpl_->binary->header().file_type();
+    return type == LIEF::ELF::Header::FILE_TYPE::EXEC
+        || type == LIEF::ELF::Header::FILE_TYPE::DYN;
 }
 
 Architecture ElfParser::get_architecture() const
 {
-    if (!valid_ || !pimpl_->loaded) {
+    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
         return Architecture::UNKNOWN;
     }
 
-    auto machine = pimpl_->reader.get_machine();
+    auto arch = pimpl_->binary->header().machine_type();
 
-    switch (machine) {
-    case ELFIO::EM_386:
+    switch (arch) {
+    case LIEF::ELF::ARCH::I386:
         return Architecture::X86;
-    case ELFIO::EM_X86_64:
+    case LIEF::ELF::ARCH::X86_64:
         return Architecture::X86_64;
-    case ELFIO::EM_ARM:
+    case LIEF::ELF::ARCH::ARM:
         return Architecture::ARM;
-    case ELFIO::EM_AARCH64:
+    case LIEF::ELF::ARCH::AARCH64:
         return Architecture::AARCH64;
     default:
         return Architecture::UNKNOWN;
@@ -60,31 +69,14 @@ std::vector<std::string> ElfParser::get_libraries() const
 {
     std::vector<std::string> libraries;
 
-    if (!valid_ || !pimpl_->loaded) {
+    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
         return libraries;
     }
 
-    // Find dynamic section
-    ELFIO::Elf_Half sec_num = pimpl_->reader.sections.size();
-    for (ELFIO::Elf_Half i = 0; i < sec_num; ++i) {
-        ELFIO::section* sec = pimpl_->reader.sections[i];
-
-        if (sec->get_type() == ELFIO::SHT_DYNAMIC) {
-            ELFIO::dynamic_section_accessor dynamic(pimpl_->reader, sec);
-
-            ELFIO::Elf_Xword entries_num = dynamic.get_entries_num();
-            for (ELFIO::Elf_Xword j = 0; j < entries_num; ++j) {
-                ELFIO::Elf_Xword tag = 0;
-                ELFIO::Elf_Xword value = 0;
-                std::string str;
-
-                if (dynamic.get_entry(j, tag, value, str)) {
-                    if (tag == ELFIO::DT_NEEDED) {
-                        libraries.push_back(str);
-                    }
-                }
-            }
-            break;
+    for (auto const& entry : pimpl_->binary->dynamic_entries()) {
+        if (entry.tag() == LIEF::ELF::DynamicEntry::TAG::NEEDED) {
+            auto const& lib = static_cast<LIEF::ELF::DynamicEntryLibrary const&>(entry);
+            libraries.push_back(lib.name());
         }
     }
 
