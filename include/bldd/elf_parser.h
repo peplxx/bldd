@@ -1,7 +1,6 @@
 #pragma once
 
 #include "types.h"
-#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,6 +25,8 @@ public:
     Architecture get_architecture() const;
 
     std::vector<std::string> get_libraries() const;
+
+    std::string const& get_path() const { return file_path_; }
 
 private:
     std::string file_path_;

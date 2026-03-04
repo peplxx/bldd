@@ -1,120 +1,143 @@
 #include "bldd/scanner.h"
 #include "bldd/elf_parser.h"
-#include <cstddef>
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
-#include <sstream>
-#include <sys/stat.h>
-
-namespace {
 
 namespace fs = std::filesystem;
-bool is_executable_file(std::string const& path)
-{
-    struct stat st;
-    if (stat(path.c_str(), &st) != 0) {
-        return false;
-    }
 
-    // Check if regular file and has execute permission
-    return S_ISREG(st.st_mode) && (st.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH));
-}
-
-}
 namespace bldd {
 
-void Scanner::default_callback(std::string const& filename,
-    size_t index, size_t total)
+Scanner::Scanner(Config const& config)
+    : config_(config)
+    , stats_()
 {
-    std::stringstream progress;
-    progress << "(" << index << "/" << total << ")" << " Scanning: ";
-    std::cout << progress.str() << ' ' << filename << '\n';
 }
 
-Scanner::Scanner(std::vector<std::string> const& scan_directories)
-    : scan_directories_(scan_directories)
+void Scanner::default_callback(std::string const& filename, size_t index, size_t total)
 {
+    std::cerr << "\r[" << index << "/" << total << "] Scanning: " << filename << std::flush;
+    if (index == total) {
+        std::cerr << '\n';
+    }
+}
+
+bool Scanner::matches_library_filter(std::string const& lib_name) const
+{
+    if (config_.library_filters.empty()) {
+        return true; // No filter, match all
+    }
+
+    for (auto const& filter : config_.library_filters) {
+        // Check if library name contains the filter string
+        if (lib_name.find(filter) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
 }
 
 ScanResults Scanner::scan(ProgressCallback const& callback)
 {
     ScanResults results;
+    stats_ = Stats();
 
-    for (auto const& dir : scan_directories_) {
-        fs::path abs_dir = fs::canonical(fs::absolute(dir));
+    std::vector<std::string> all_files;
 
-        if (!fs::exists(abs_dir)) {
-            std::cerr << "Warning: Directory does not exist: " << abs_dir << "\n";
+    // Collect all files from all directories
+    for (auto const& dir : config_.scan_directories) {
+        if (!fs::exists(dir)) {
+            if (config_.verbose) {
+                std::cerr << "Warning: Directory does not exist: " << dir << "\n";
+            }
             continue;
         }
-        std::cout << abs_dir.string() << '\n';
+
+        fs::path abs_dir = fs::canonical(fs::absolute(dir));
+        if (config_.verbose) {
+            std::cerr << "Scanning directory: " << abs_dir.string() << '\n';
+        }
 
         auto files = find_all_files(abs_dir.string());
+        all_files.insert(all_files.end(), files.begin(), files.end());
+    }
 
-        size_t total_files = files.size();
+    size_t total_files = all_files.size();
 
-        for (size_t i = 0; i < files.size(); i++) {
-            auto const& file = files[i];
-            state_.files_scanned++;
+    for (size_t i = 0; i < all_files.size(); ++i) {
+        auto const& file = all_files[i];
+        stats_.files_scanned++;
 
-            if (!is_executable_file(file)) {
-                continue;
-            }
-
-            if (callback) {
-                callback(file, i + 1, total_files);
-            }
-
-            try {
-                ElfParser parser(file);
-
-                if (!parser.is_valid()) {
-                    continue;
-                }
-
-                if (!parser.is_executable()) {
-                    continue;
-                }
-
-                state_.executables_found++;
-
-                Architecture arch = parser.get_architecture();
-                if (arch == Architecture::UNKNOWN) {
-                    std::cerr << "unknown architecture found: " << to_string(arch) << '\n';
-                    continue;
-                }
-
-                auto libs = parser.get_libraries();
-
-                for (auto const& lib : libs) {
-                    results[arch][lib].push_back(file);
-                    std::cout << "|- " << lib << ' ' << to_string(arch) << '\n';
-                }
-
-            } catch (std::exception const& e) {
-                // Skip files that can't be parsed
-                std::cerr << "Catch an error during parsing: " << e.what() << '\n';
-                continue;
-            }
+        if (callback && config_.verbose) {
+            callback(file, i + 1, total_files);
         }
+
+        try {
+            ElfParser parser(file);
+
+            if (!parser.is_valid()) {
+                if (config_.verbose) {
+                    std::cerr << file << " not valid!" << '\n';
+                }
+                continue;
+            }
+            if (!parser.is_executable()) {
+
+                continue;
+            }
+
+            Architecture arch = parser.get_architecture();
+            if (arch == Architecture::UNSUPPORTED || (config_.arch_filter.has_value() && arch != config_.arch_filter.value())) {
+                continue;
+            }
+
+            stats_.executables_found++;
+            for (auto const& lib : parser.get_libraries()) {
+                if (matches_library_filter(lib)) {
+                    results[arch][lib].push_back(file);
+                }
+            }
+
+        } catch (std::exception const& e) {
+            if (config_.verbose) {
+                std::cerr << "Error parsing " << file << ": " << e.what() << '\n';
+            }
+            continue;
+        }
+    }
+
+    // Count libraries
+    for (auto const& [arch, libs] : results) {
+        stats_.libraries_found += libs.size();
     }
 
     return results;
 }
-std::vector<std::string> Scanner::find_all_files(std::string const& directory)
+
+std::vector<std::string> Scanner::find_all_files(std::string const& directory) const
 {
     std::vector<std::string> files;
 
     try {
-        for (auto const& entry : fs::recursive_directory_iterator(
-                 directory, fs::directory_options::skip_permission_denied)) {
-
-            if (entry.is_regular_file()) {
-                files.push_back(entry.path().string());
+        if (config_.recursive) {
+            for (auto const& entry : fs::recursive_directory_iterator(
+                     directory, fs::directory_options::skip_permission_denied)) {
+                if (entry.is_regular_file()) {
+                    files.push_back(entry.path().string());
+                }
+            }
+        } else {
+            for (auto const& entry : fs::directory_iterator(
+                     directory, fs::directory_options::skip_permission_denied)) {
+                if (entry.is_regular_file()) {
+                    files.push_back(entry.path().string());
+                }
             }
         }
     } catch (fs::filesystem_error const& e) {
-        std::cerr << "Error accessing directory: " << e.what() << std::endl;
+        if (config_.verbose) {
+            std::cerr << "Error accessing directory: " << e.what() << '\n';
+        }
     }
 
     return files;
