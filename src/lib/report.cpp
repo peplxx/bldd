@@ -3,7 +3,9 @@
 #include <cassert>
 #include <fstream>
 #include <iomanip>
+#include <set>
 #include <sstream>
+#include <string>
 
 namespace bldd {
 
@@ -26,7 +28,6 @@ std::vector<ReportEntry> ReportGenerator::generate(ScanResults const& results)
         }
     }
 
-    // Sort by usage count (high to low)
     std::sort(entries.begin(), entries.end());
 
     return entries;
@@ -55,32 +56,24 @@ bool ReportGenerator::write_to_file(std::string const& filename,
 
 void ReportGenerator::write_txt(std::ostream& os, std::vector<ReportEntry> const& entries)
 {
-    os << "========================================\n";
-    os << "Report\n";
-    os << "========================================\n";
-    os << "Sorted by usage count (high -> low)\n";
-    os << "----------------------------------------\n\n";
-
     if (entries.empty()) {
         os << "No libraries found matching the criteria.\n";
         return;
     }
-
-    size_t rank = 1;
+    std::set<std::string> execs;
     for (auto const& entry : entries) {
-        os << rank++ << ". " << entry.library_name << "\n";
-        os << "   Architecture: " << to_string(entry.architecture) << "\n";
-        os << "   Usage count:  " << entry.usage_count() << "\n";
-        os << "   Executables:\n";
-
-        for (auto const& exe : entry.executables) {
-            os << "     - " << exe << "\n";
-        }
+        os << entry.library_name << " [" << to_string(entry.architecture) << ']';
+        os << " (" << entry.usage_count() << " execs):\n";
+        std::for_each(entry.executables.begin(), entry.executables.end(), [&](std::string const& exe) {
+            execs.insert(exe);
+            os << "    " << entry.library_name << " -> " << exe << "\n";
+        });
         os << "\n";
     }
 
     os << "----------------------------------------\n";
-    os << "Total libraries: " << entries.size() << "\n";
+    os << "libs total: " << entries.size() << "\n";
+    os << "execs total: " << execs.size() << "\n";
 }
 
 } // namespace bldd
