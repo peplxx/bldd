@@ -18,8 +18,9 @@ struct Config {
     std::string output_file;
 
     // Filters
-    std::vector<std::string> library_filters; // Libraries to search for (empty = all)
-    std::optional<Architecture> arch_filter;  // Filter by architecture (nullopt = all)
+    std::vector<std::string> library_filters;  // Libraries to search for (nullopt = all)
+    std::optional<Architecture> arch_filter;   // Filter by architecture  (nullopt = all)
+    std::optional<BinaryFormat> format_filter; // Filter by binary format (nullopt = all)
 
     bool verbose = false;
     bool recursive = true;

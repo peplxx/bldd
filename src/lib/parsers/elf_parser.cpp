@@ -1,16 +1,11 @@
-#include "bldd/elf_parser.h"
+#include "bldd/parsers/elf_parser.h"
 #include <LIEF/ELF.hpp>
 
 namespace bldd {
 
 struct ElfParser::Impl {
     std::unique_ptr<LIEF::ELF::Binary> binary;
-    bool loaded;
-
-    Impl()
-        : loaded(false)
-    {
-    }
+    bool loaded = false;
 };
 
 ElfParser::ElfParser(std::string const& file_path)
@@ -32,9 +27,17 @@ ElfParser::ElfParser(std::string const& file_path)
 
 ElfParser::~ElfParser() = default;
 
+ElfParser::ElfParser(ElfParser&&) noexcept = default;
+ElfParser& ElfParser::operator=(ElfParser&&) noexcept = default;
+
+bool ElfParser::is_valid() const
+{
+    return valid_ && pimpl_->loaded && pimpl_->binary;
+}
+
 bool ElfParser::is_executable() const
 {
-    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
+    if (!is_valid()) {
         return false;
     }
 
@@ -43,9 +46,14 @@ bool ElfParser::is_executable() const
         || type == LIEF::ELF::Header::FILE_TYPE::DYN;
 }
 
+BinaryFormat ElfParser::get_format() const
+{
+    return BinaryFormat::ELF;
+}
+
 Architecture ElfParser::get_architecture() const
 {
-    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
+    if (!is_valid()) {
         return Architecture::UNSUPPORTED;
     }
 
@@ -69,7 +77,7 @@ std::vector<std::string> ElfParser::get_libraries() const
 {
     std::vector<std::string> libraries;
 
-    if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
+    if (!is_valid()) {
         return libraries;
     }
 
@@ -81,6 +89,11 @@ std::vector<std::string> ElfParser::get_libraries() const
     }
 
     return libraries;
+}
+
+std::string const& ElfParser::get_path() const
+{
+    return file_path_;
 }
 
 } // namespace bldd

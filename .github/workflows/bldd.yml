@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential ninja-build catch2
+          sudo apt-get install -y build-essential ninja-build
 
       - name: Cache CMake build
         uses: actions/cache@v4
@@ -101,59 +101,85 @@ jobs:
           path: build/Testing/
 
   e2e-tests:
-    runs-on: ubuntu-latest
-    needs: tests
+      runs-on: ${{ matrix.os }}
+      needs: tests
+      name: e2e-tests [${{ matrix.platform }}]
+      strategy:
+        fail-fast: false
+        matrix:
+          include:
+            - os: ubuntu-latest
+              platform: linux
+              format: elf
+            - os: macos-latest
+              platform: macos
+              format: macho
 
-    steps:
-      - uses: actions/checkout@v6
+      steps:
+        - uses: actions/checkout@v6
 
-      - name: Setup ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: ${{ runner.os }}-ccache-e2e-${{ hashFiles('**/CMakeLists.txt', '**/src/**', '**/include/**') }}
-          restore-keys: |
-            ${{ runner.os }}-ccache-e2e-
-            ${{ runner.os }}-ccache-
-          max-size: 500M
-          save: true
+        - name: Setup ccache
+          uses: hendrikmuhs/ccache-action@v1.2
+          with:
+            key: ${{ runner.os }}-ccache-e2e-${{ matrix.format }}-${{ hashFiles('**/CMakeLists.txt', '**/src/**', '**/include/**') }}
+            restore-keys: |
+              ${{ runner.os }}-ccache-e2e-${{ matrix.format }}-
+              ${{ runner.os }}-ccache-
+            max-size: 500M
+            save: true
 
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+        # ============ Linux/ELF ============
+        - name: Login to GitHub Container Registry
+          if: matrix.platform == 'linux'
+          uses: docker/login-action@v3
+          with:
+            registry: ghcr.io
+            username: ${{ github.actor }}
+            password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pull playground container
-        run: |
-          docker pull ghcr.io/peplxx/bldd-playground:latest
+        - name: Pull playground container
+          if: matrix.platform == 'linux'
+          run: |
+            docker pull ghcr.io/peplxx/bldd-playground:latest
 
-      - name: Create volume for test targets binaries
-        run: |
-          docker volume create bldd-test-binaries
+        - name: Create volume for test targets binaries
+          if: matrix.platform == 'linux'
+          run: |
+            docker volume create bldd-test-binaries
 
-      - name: Setup playground and run E2E tests
-        run: |
-          # First: Run startup script to build targets
-          docker run --rm \
-            -v $(pwd)/playground/test-sources:/workspace/targets \
-            -v $(pwd):/workspace/bldd \
-            -v $(pwd)/scripts:/scripts \
-            -v bldd-test-binaries:/workspace/bin \
-            -w /workspace \
-            ghcr.io/peplxx/bldd-playground:latest \
-            /scripts/playground-startup.sh
+        - name: Build test targets and run E2E (Linux)
+          if: matrix.platform == 'linux'
+          run: |
+            # Build test targets
+            docker run --rm \
+              -v $(pwd)/playground/test-sources:/workspace/targets \
+              -v $(pwd):/workspace/bldd \
+              -v $(pwd)/scripts:/scripts \
+              -v bldd-test-binaries:/workspace/bin \
+              -w /workspace \
+              ghcr.io/peplxx/bldd-playground:latest \
+              /scripts/playground-startup.sh
 
-          # Second: Run E2E tests
-          docker run --rm \
-            -v $(pwd):/workspace/bldd \
-            -v $(pwd)/scripts:/scripts \
-            -v bldd-test-binaries:/workspace/bin \
-            -w /workspace \
-            ghcr.io/peplxx/bldd-playground:latest \
-            /scripts/run-e2e.sh
+            # Run E2E tests
+            docker run --rm \
+              -v $(pwd):/workspace/bldd \
+              -v $(pwd)/scripts:/scripts \
+              -v bldd-test-binaries:/workspace/bin \
+              -w /workspace \
+              ghcr.io/peplxx/bldd-playground:latest \
+              /scripts/run-e2e.sh
 
-      - name: Annotate with E2E results
-        if: failure()
-        run: |
-          echo "::error::E2E tests failed. Check the artifacts for details."
+        # ============ macOS/Mach-O ============
+        - name: Install dependencies (macOS)
+          if: matrix.platform == 'macos'
+          run: |
+            brew install catch2
+
+        - name: Run E2E tests (macOS)
+          if: matrix.platform == 'macos'
+          run: ./scripts/run-e2e.sh
+
+        - name: Annotate with E2E results
+          if: failure()
+          run: |
+            echo "::error::E2E tests failed on ${{ matrix.platform }}/${{ matrix.format }}. Check the artifacts for details."

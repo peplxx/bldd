@@ -1,5 +1,5 @@
 #include "bldd/scanner.h"
-#include "bldd/elf_parser.h"
+#include "bldd/parsers/parser_factory.h"
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
@@ -25,11 +25,10 @@ void Scanner::default_callback(std::string const& filename, size_t index, size_t
 bool Scanner::matches_library_filter(std::string const& lib_name) const
 {
     if (config_.library_filters.empty()) {
-        return true; // No filter, match all
+        return true;
     }
 
     for (auto const& filter : config_.library_filters) {
-        // Check if library name contains the filter string
         if (lib_name.find(filter) != std::string::npos) {
             return true;
         }
@@ -44,7 +43,6 @@ ScanResults Scanner::scan(ProgressCallback const& callback)
 
     std::vector<std::string> all_files;
 
-    // Collect all files from all directories
     for (auto const& dir : config_.scan_directories) {
         if (!fs::exists(dir)) {
             if (config_.verbose) {
@@ -73,26 +71,42 @@ ScanResults Scanner::scan(ProgressCallback const& callback)
         }
 
         try {
-            ElfParser parser(file);
+            // Use factory to create appropriate parser
+            auto parser = ParserFactory::create(file);
 
-            if (!parser.is_valid()) {
+            if (!parser || !parser->is_valid()) {
                 if (config_.verbose) {
-                    std::cerr << file << " not valid!" << '\n';
+                    std::cerr << file << " not valid or unsupported format\n";
                 }
                 continue;
             }
-            if (!parser.is_executable()) {
 
+            if (!parser->is_executable()) {
                 continue;
             }
 
-            Architecture arch = parser.get_architecture();
-            if (arch == Architecture::UNSUPPORTED || (config_.arch_filter.has_value() && arch != config_.arch_filter.value())) {
+            Architecture arch = parser->get_architecture();
+            if (arch == Architecture::UNSUPPORTED) {
+                continue;
+            }
+
+            if (config_.arch_filter.has_value() && arch != config_.arch_filter.value()) {
+                continue;
+            }
+
+            // Optional: filter by format
+            if (config_.format_filter.has_value() && parser->get_format() != config_.format_filter.value()) {
                 continue;
             }
 
             stats_.executables_found++;
-            for (auto const& lib : parser.get_libraries()) {
+
+            if (config_.verbose) {
+                std::cerr << "  Found " << to_string(parser->get_format())
+                          << " executable: " << file << "\n";
+            }
+
+            for (auto const& lib : parser->get_libraries()) {
                 if (matches_library_filter(lib)) {
                     results[arch][lib].push_back(file);
                 }
@@ -106,7 +120,6 @@ ScanResults Scanner::scan(ProgressCallback const& callback)
         }
     }
 
-    // Count libraries
     for (auto const& [arch, libs] : results) {
         stats_.libraries_found += libs.size();
     }
