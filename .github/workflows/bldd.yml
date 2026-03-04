@@ -93,13 +93,6 @@ jobs:
             --verbose \
             -j $(nproc)
 
-      - name: Upload ccache for e2e
-        uses: actions/upload-artifact@v6
-        with:
-          name: ccache-artifact
-          path: ${{ github.workspace }}/.ccache
-          retention-days: 1
-
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v6
@@ -114,11 +107,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Download ccache from tests job
-        uses: actions/download-artifact@v4
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
         with:
-          name: ccache-artifact
-          path: .ccache
+          key: ${{ runner.os }}-ccache-e2e-${{ hashFiles('**/CMakeLists.txt', '**/src/**', '**/include/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-e2e-
+            ${{ runner.os }}-ccache-
+          max-size: 500M
+          save: true
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -134,7 +131,6 @@ jobs:
       - name: Create volume for test targets binaries
         run: |
           docker volume create bldd-test-binaries
-
 
       - name: Setup playground and run E2E tests
         run: |
@@ -153,8 +149,6 @@ jobs:
             -v $(pwd):/workspace/bldd \
             -v $(pwd)/scripts:/scripts \
             -v bldd-test-binaries:/workspace/bin \
-            -v $(pwd)/.ccache:/root/.cache/ccache \
-            -e CCACHE_DIR=/root/.cache/ccache \
             -w /workspace \
             ghcr.io/peplxx/bldd-playground:latest \
             /scripts/run-e2e.sh
