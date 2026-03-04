@@ -1,7 +1,20 @@
-OUTPUT_DIR = ../bin
-.PHONY: all clean openssl libc
+OUTPUT_DIR ?= ../bin
 
-all: directories openssl libc
+.PHONY: all clean openssl libc objc directories
+
+UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Darwin)
+    TARGETS = libc objc
+    # Only build openssl if available
+    ifneq ($(shell pkg-config --exists openssl 2>/dev/null && echo yes),)
+        TARGETS += openssl
+    endif
+else
+    TARGETS = libc openssl
+endif
+
+all: directories $(TARGETS)
 
 directories:
 	mkdir -p $(OUTPUT_DIR)
@@ -16,11 +29,18 @@ libc:
 	$(MAKE) -C libc
 	mv libc/main $(OUTPUT_DIR)/libc
 
+objc:
+ifeq ($(UNAME_S),Darwin)
+	@echo "Building Objective-C test application..."
+	$(MAKE) -C objc
+	mv objc/main $(OUTPUT_DIR)/objc
+endif
 
 clean:
 	rm -rf $(OUTPUT_DIR)
-	$(MAKE) -C openssl clean
-	$(MAKE) -C libc clean
+	$(MAKE) -C openssl clean || true
+	$(MAKE) -C libc clean || true
+	$(MAKE) -C objc clean || true
 
 list:
 	@echo "Available test binaries:"

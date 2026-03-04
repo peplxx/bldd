@@ -1,4 +1,4 @@
-#include "bldd/elf_parser.h"
+#include "bldd/parsers/elf_parser.h"
 #include <catch2/catch_test_macros.hpp>
 
 namespace {
