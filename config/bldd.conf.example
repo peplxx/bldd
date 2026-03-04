@@ -1,0 +1,18 @@
+# config/bldd.conf.example
+# BLDD Configuration File
+# Backward LDD - Find executables using shared libraries
+
+# Directories to scan (colon-separated)
+scan_directories=/usr/bin:/usr/local/bin:/opt/bin
+
+# Output format: txt
+output_format=txt
+
+# Default output file (empty for stdout)
+output_file=
+
+# Enable verbose output
+verbose=false
+
+# Scan directories recursively
+recursive=true

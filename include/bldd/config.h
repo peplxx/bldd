@@ -21,16 +21,12 @@ struct Config {
     std::vector<std::string> library_filters; // Libraries to search for (empty = all)
     std::optional<Architecture> arch_filter;  // Filter by architecture (nullopt = all)
 
-    bool verbose;
-    bool recursive;
+    bool verbose = false;
+    bool recursive = true;
 
-    // Default configuration
     Config()
         : scan_directories({ "/usr/bin", "/usr/local/bin" })
         , output_format(OutputFormat::TXT)
-        , output_file("bldd_report.txt")
-        , verbose(false)
-        , recursive(true)
     {
     }
 
