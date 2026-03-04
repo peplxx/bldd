@@ -103,6 +103,7 @@ jobs:
   e2e-tests:
       runs-on: ${{ matrix.os }}
       needs: tests
+      name: e2e-tests [${{ matrix.platform }}]
       strategy:
         fail-fast: false
         matrix:
