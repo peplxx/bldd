@@ -30,7 +30,7 @@ private:
     std::vector<std::string> scan_directories_;
     State state_;
 
-    std::vector<std::string> find_all_files(std::string const& directory);
+    static std::vector<std::string> find_all_files(std::string const& directory);
 
     bool is_file_executable(std::string const& path);
 };
