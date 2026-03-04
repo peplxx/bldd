@@ -24,7 +24,7 @@ ElfParser::ElfParser(std::string const& file_path)
             pimpl_->loaded = true;
             valid_ = true;
         }
-    } catch (std::exception const& e) {
+    } catch (std::exception const&) {
         pimpl_->loaded = false;
         valid_ = false;
     }
@@ -46,7 +46,7 @@ bool ElfParser::is_executable() const
 Architecture ElfParser::get_architecture() const
 {
     if (!valid_ || !pimpl_->loaded || !pimpl_->binary) {
-        return Architecture::UNKNOWN;
+        return Architecture::UNSUPPORTED;
     }
 
     auto arch = pimpl_->binary->header().machine_type();
@@ -61,7 +61,7 @@ Architecture ElfParser::get_architecture() const
     case LIEF::ELF::ARCH::AARCH64:
         return Architecture::AARCH64;
     default:
-        return Architecture::UNKNOWN;
+        return Architecture::UNSUPPORTED;
     }
 }
 

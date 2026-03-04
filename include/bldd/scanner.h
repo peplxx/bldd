@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config.h"
 #include "types.h"
 #include <functional>
 #include <string>
@@ -8,31 +9,30 @@
 namespace bldd {
 
 class Scanner {
-    struct State {
+public:
+    struct Stats {
         size_t files_scanned = 0;
         size_t executables_found = 0;
+        size_t libraries_found = 0;
     };
 
-public:
     using ProgressCallback = std::function<void(std::string const&, size_t, size_t)>;
 
-    explicit Scanner(std::vector<std::string> const& scan_directories);
+    explicit Scanner(Config const& config);
 
-    ScanResults scan(ProgressCallback const& callback = default_callback);
+    ScanResults scan(ProgressCallback const& callback = nullptr);
 
-    size_t get_files_scanned() const { return state_.files_scanned; }
-
-    size_t get_executables_found() const { return state_.executables_found; }
+    Stats const& get_stats() const { return stats_; }
 
 private:
     static void default_callback(std::string const& filename, size_t index, size_t total);
 
-    std::vector<std::string> scan_directories_;
-    State state_;
+    std::vector<std::string> find_all_files(std::string const& directory) const;
 
-    std::vector<std::string> find_all_files(std::string const& directory);
+    bool matches_library_filter(std::string const& lib_name) const;
 
-    bool is_file_executable(std::string const& path);
+    Config config_;
+    Stats stats_;
 };
 
 } // namespace bldd

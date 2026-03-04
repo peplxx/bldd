@@ -1,32 +1,41 @@
 #pragma once
 
+#include "bldd/types.h"
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 namespace bldd {
 
 struct Config {
-    std::vector<std::string> scan_directories;
-    std::string output_format; // "txt", "pdf"
-    std::string output_file;
-    bool verbose;
-    bool recursive;
+    enum class OutputFormat : uint8_t {
+        TXT,
+    };
 
-    // Default configuration
+    std::vector<std::string> scan_directories;
+    OutputFormat output_format;
+    std::string output_file;
+
+    // Filters
+    std::vector<std::string> library_filters; // Libraries to search for (empty = all)
+    std::optional<Architecture> arch_filter;  // Filter by architecture (nullopt = all)
+
+    bool verbose = false;
+    bool recursive = true;
+
     Config()
-        : scan_directories({ "/home" })
-        , output_format("txt")
-        , output_file("bldd_report.txt")
-        , verbose(false)
-        , recursive(true)
+        : scan_directories({ "/usr/bin", "/usr/local/bin" })
+        , output_format(OutputFormat::TXT)
     {
     }
 
     static Config load_from_file(std::string const& config_path);
-
-    static Config parse_args(int argc, char* argv[]);
-
-    static void print_usage(char const* program_name);
 };
+
+inline Config::OutputFormat format_from_string(std::string const&)
+{
+    return Config::OutputFormat::TXT;
+}
 
 } // namespace bldd

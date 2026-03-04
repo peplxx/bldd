@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Cmake: Build",
+            "label": "CMake: Build",
             "type": "shell",
             "command": "cmake",
             "args": [
@@ -21,7 +21,7 @@
             "detail": "Build the project with CMake"
         },
         {
-            "label": "Cmake: Test",
+            "label": "CMake: Test",
             "type": "shell",
             "command": "ctest",
             "args": [

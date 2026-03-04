@@ -29,15 +29,23 @@ target_include_directories(bldd_lib
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+file(
+    GLOB_RECURSE
+    bldd_sources
+    CONFIGURE_DEPENDS
+    cmd/*.cpp
+    main.cpp
+)
 
 add_executable(bldd
-    main.cpp
+    ${bldd_sources}
 )
 
 
 target_link_libraries(bldd
     PRIVATE
     bldd_lib
+    argparse
     project_options
     project_warnings
 )
