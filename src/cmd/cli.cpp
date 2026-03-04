@@ -72,6 +72,10 @@ void Cli::setup_arguments()
         .help("Output format: txt")
         .default_value(std::string { "txt" });
 
+    program_.add_argument("--bformat")
+        .help("Filter by binary format: elf, macho, all")
+        .default_value(std::string { "all" });
+
     program_.add_argument("-c", "--config")
         .help("Path to configuration file")
         .default_value(std::string {});
@@ -124,6 +128,12 @@ Config Cli::build_config() const
     auto arch_str = program_.get<std::string>("--arch");
     if (!arch_str.empty()) {
         config.arch_filter = arch_from_string(arch_str);
+    }
+    auto format_str = program_.get<std::string>("--format");
+    if (format_str == "elf") {
+        config.format_filter = BinaryFormat::ELF;
+    } else if (format_str == "macho") {
+        config.format_filter = BinaryFormat::MACHO;
     }
 
     return config;
