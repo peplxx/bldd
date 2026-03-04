@@ -172,7 +172,7 @@ jobs:
         - name: Install dependencies (macOS)
           if: matrix.platform == 'macos'
           run: |
-            brew install catch2 cmake ccache ninja openssl pkg-config
+            brew install catch2
 
         - name: Run E2E tests (macOS)
           if: matrix.platform == 'macos'

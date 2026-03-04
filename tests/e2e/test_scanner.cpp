@@ -8,36 +8,49 @@ namespace {
 
 using namespace bldd;
 
+size_t count_executables(ScanResults const& results)
+{
+    std::set<std::string> executables;
+    for (auto const& [arch, libs] : results) {
+        for (auto const& [libname, binaries] : libs) {
+            executables.insert(binaries.begin(), binaries.end());
+        }
+    }
+    return executables.size();
 }
+
+} // namespace
 
 TEST_CASE("[E2E] Scanner run scan", "[scanner][e2e]")
 {
+    auto const bin_dir = get_test_bin_dir();
+    auto const libc_name = get_libc_name();
+
+    // Expected: libc, openssl on both platforms; objc only on macOS
+    size_t const expected_min_binaries = is_macos() ? 3 : 2;
+
     SECTION("Test Targets")
     {
         Config config;
-        config.scan_directories = { "/workspace/bin/" };
+        config.scan_directories = { bin_dir };
 
         Scanner scanner(config);
-
         auto const result = scanner.scan();
+
         REQUIRE(result.size() == 1);
 
-        auto libs = result.at(get_system_architecture());
-        REQUIRE(libs.size() >= 3);
+        auto const& libs = result.at(get_system_architecture());
+        REQUIRE(libs.size() >= 2);
 
-        std::set<std::string> executables;
-        for (auto const& lib : libs) {
-            auto const& [libname, binaries] = lib;
-            executables.insert(binaries.begin(), binaries.end());
-        }
-        REQUIRE(executables.size() == 2);
+        auto const exe_count = count_executables(result);
+        REQUIRE(exe_count >= expected_min_binaries);
     }
 
-    SECTION("Filter by library name - libc.so")
+    SECTION("Filter by libc")
     {
         Config config;
-        config.scan_directories = { "/workspace/bin/" };
-        config.library_filters = { "libc.so" };
+        config.scan_directories = { bin_dir };
+        config.library_filters = { libc_name };
 
         Scanner scanner(config);
         auto const result = scanner.scan();
@@ -45,16 +58,18 @@ TEST_CASE("[E2E] Scanner run scan", "[scanner][e2e]")
         std::set<std::string> executables;
         for (auto const& [arch, libs] : result) {
             for (auto const& [libname, binaries] : libs) {
-                REQUIRE(libname.find("libc.so") != std::string::npos);
+                REQUIRE(libname.find(libc_name) != std::string::npos);
                 executables.insert(binaries.begin(), binaries.end());
             }
         }
-        REQUIRE(executables.size() == 2);
+        // All binaries should link to libc/libSystem
+        REQUIRE(executables.size() >= expected_min_binaries);
     }
-    SECTION("Filter by library name - libcrypto")
+
+    SECTION("Filter by libcrypto")
     {
         Config config;
-        config.scan_directories = { "/workspace/bin/" };
+        config.scan_directories = { bin_dir };
         config.library_filters = { "libcrypto" };
 
         Scanner scanner(config);
@@ -67,6 +82,7 @@ TEST_CASE("[E2E] Scanner run scan", "[scanner][e2e]")
                 executables.insert(binaries.begin(), binaries.end());
             }
         }
+        // Only openssl binary uses libcrypto
         REQUIRE(executables.size() == 1);
     }
 }

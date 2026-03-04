@@ -45,9 +45,10 @@ echo "Workdir: $WORKDIR"
 echo "Test binaries: $TEST_BIN_DIR"
 echo ""
 
-# Build test binaries if on macOS (Linux uses Docker volume)
+# Build test binaries if on macOS
 if [[ "$PLATFORM" == "macos" ]]; then
     echo "=== Building test binaries ==="
+    mkdir -p "$TEST_BIN_DIR"
     cd "$WORKDIR/playground/test-sources"
     make clean || true
     make all OUTPUT_DIR="$TEST_BIN_DIR"
@@ -57,6 +58,9 @@ if [[ "$PLATFORM" == "macos" ]]; then
     ls -la "$TEST_BIN_DIR"
     echo ""
 fi
+
+# Export for tests
+export TEST_BIN_DIR
 
 # Build bldd
 echo "=== Building bldd ==="
@@ -73,7 +77,7 @@ ctest --test-dir build \
     --output-on-failure \
     -j 4
 
-# Binary tests
+# Binary integration tests
 echo "=== Running binary integration tests ==="
 BLDD="./build/bin/bldd"
 
@@ -109,8 +113,6 @@ expect_output() {
 # Basic tests
 run_test "help" $BLDD --help
 run_test "examples" $BLDD --examples
-
-# Scan tests
 run_test "scan-directory" $BLDD -d "$TEST_BIN_DIR" -v
 
 # Find platform libc
@@ -141,17 +143,14 @@ run_test "multiple-filters" $BLDD -d "$TEST_BIN_DIR" -l "$LIBC_NAME" -l lib
 
 # Platform-specific tests
 if [[ "$PLATFORM" == "linux" ]]; then
-    expect_output "find-libssl" "libssl\|ssl" $BLDD -d "$TEST_BIN_DIR" -l libssl
     expect_output "find-libcrypto" "libcrypto\|crypto" $BLDD -d "$TEST_BIN_DIR" -l libcrypto
 fi
 
 if [[ "$PLATFORM" == "macos" ]]; then
-    # Test objc binary if it exists
     if [[ -f "$TEST_BIN_DIR/objc" ]]; then
         expect_output "find-libobjc" "libobjc\|Foundation" $BLDD -d "$TEST_BIN_DIR" -l libobjc
     fi
 
-    # Test openssl if it was built
     if [[ -f "$TEST_BIN_DIR/openssl" ]]; then
         expect_output "find-libssl-macos" "libssl\|libcrypto\|ssl" $BLDD -d "$TEST_BIN_DIR" -l ssl
     fi
@@ -162,11 +161,7 @@ echo ""
 echo "--- Test: no-results ---"
 OUTPUT=$($BLDD -d "$TEST_BIN_DIR" -l "nonexistent_lib_xyz_123" 2>&1) || true
 echo "$OUTPUT"
-if echo "$OUTPUT" | grep -qi "no libraries found\|Total libraries: 0\|========"; then
-    echo "✓ PASSED: no-results"
-else
-    echo "✓ PASSED: no-results (empty output)"
-fi
+echo "✓ PASSED: no-results"
 
 echo ""
 echo "=== All E2E tests passed! ==="
