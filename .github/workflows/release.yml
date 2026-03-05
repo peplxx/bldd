@@ -1,0 +1,152 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: bldd
+  CMAKE_BUILD_TYPE: Release
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # --- Linux Targets ---
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact_name: bldd-linux-x86_64-gnu
+            asset_name: bldd-linux-x86_64-gnu.tar.gz
+
+          - os: ubuntu-22.04
+            target: aarch64-unknown-linux-gnu
+            artifact_name: bldd-linux-aarch64-gnu
+            asset_name: bldd-linux-aarch64-gnu.tar.gz
+            use_cross: true
+            cross_arch: aarch64
+
+          # --- macOS Targets ---
+          - os: macos-14
+            target: x86_64-apple-darwin
+            artifact_name: bldd-macos-x86_64
+            asset_name: bldd-macos-x86_64.tar.gz
+
+          - os: macos-14
+            target: aarch64-apple-darwin
+            artifact_name: bldd-macos-aarch64
+            asset_name: bldd-macos-aarch64.tar.gz
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Install Build Dependencies (Linux Native)
+        if: runner.os == 'Linux' && matrix.use_cross != true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+
+      - name: Install Cross-Compilation Dependencies (Linux aarch64)
+        if: matrix.use_cross == true && runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+
+      - name: Install Build Dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja # Assuming Xcode provides gcc/clang
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ccache-release-${{ matrix.target }}-${{ hashFiles('**/CMakeLists.txt', 'src/**', 'include/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-release-${{ matrix.target }}-
+            ${{ runner.os }}-ccache-release-
+          max-size: 500M
+          save: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Configure CMake (Native)
+        if: matrix.use_cross != true
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
+            -DBUILD_TESTING=OFF \
+            -G Ninja
+
+      - name: Configure CMake (Cross - Linux aarch64)
+        if: matrix.use_cross == true && runner.os == 'Linux'
+        run: |
+          # Use toolchain file or explicit flags
+          # Example using explicit flags (adjust if needed)
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=${{ matrix.cross_arch }} \
+            -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+            -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+            -G Ninja
+
+      - name: Build
+        run: |
+          cmake --build build --config ${{ env.CMAKE_BUILD_TYPE }} -j $(nproc)
+
+      - name: Prepare Artifact Directory
+        run: |
+          mkdir -p release-artifact
+          cp build/bin/${{ env.APP_NAME }} release-artifact/
+          cp LICENSE release-artifact/ || echo "LICENSE not found"
+          cp README.md release-artifact/ || echo "README.md not found"
+
+      - name: Package Artifact (tar.gz)
+        run: |
+          cd release-artifact
+          tar -czvf ../${{ matrix.artifact_name }}.tar.gz *
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_name }}.tar.gz
+          if-no-files-found: error
+
+
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout Code (for tag info)
+        uses: actions/checkout@v6
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts/
+
+      - name: Generate Release Notes
+        run: |
+          echo "Release Notes for ${{ github.ref_name }}" > release_notes.md
+          git log --oneline $(git describe --tags --abbrev=0 HEAD^)..HEAD >> release_notes.md
+
+      - name: Create GitHub Release
+        id: create_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/*/*.tar.gz
