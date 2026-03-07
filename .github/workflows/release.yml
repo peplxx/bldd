@@ -101,7 +101,7 @@ jobs:
 
       - name: Strip
         run: |
-          strip -u -r bldd
+          strip -u -r build/bin/${{ env.APP_NAME }}
 
       - name: Prepare Artifact Directory
         run: |
