@@ -156,6 +156,43 @@ if [[ "$PLATFORM" == "macos" ]]; then
     fi
 fi
 
+# Config file test
+echo ""
+echo "--- Test: default-config-loading ---"
+# Create default config directory and copy example config
+DEFAULT_CONFIG_DIR="$HOME/.config/bldd"
+DEFAULT_CONFIG_PATH="$DEFAULT_CONFIG_DIR/bldd.conf"
+
+# Backup existing config if present
+if [[ -f "$DEFAULT_CONFIG_PATH" ]]; then
+    mv "$DEFAULT_CONFIG_PATH" "$DEFAULT_CONFIG_PATH.backup"
+    RESTORE_CONFIG=true
+else
+    RESTORE_CONFIG=false
+fi
+
+# Setup test config
+mkdir -p "$DEFAULT_CONFIG_DIR"
+cp "$WORKDIR/config/bldd.conf.example" "$DEFAULT_CONFIG_PATH"
+
+# Run bldd and check for config loading message
+OUTPUT=$($BLDD 2>&1) || true
+echo "$OUTPUT"
+
+# Cleanup
+rm -f "$DEFAULT_CONFIG_PATH"
+if [[ "$RESTORE_CONFIG" == "true" ]]; then
+    mv "$DEFAULT_CONFIG_PATH.backup" "$DEFAULT_CONFIG_PATH"
+fi
+
+# Check result
+if echo "$OUTPUT" | grep -q "Loading configuration from default path.*bldd.conf"; then
+    echo "✓ PASSED: default-config-loading"
+else
+    echo "✗ FAILED: default-config-loading (expected config loading message)"
+    exit 1
+fi
+
 # No results case
 echo ""
 echo "--- Test: no-results ---"
