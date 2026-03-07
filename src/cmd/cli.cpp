@@ -1,11 +1,13 @@
 #include "cli.h"
+#include "bldd/config.h"
+#include <filesystem>
 #include <iostream>
 
 namespace bldd::cmd {
 
 namespace {
 
-constexpr auto kVersion = "0.2.0";
+constexpr auto kVersion = "0.2.1";
 
 constexpr auto kDescription = "Backward LDD - Find all executable files that use specified shared libraries.\n"
                               "This tool scans directories for ELF executables and reports which executables\n"
@@ -105,6 +107,13 @@ Config Cli::build_config() const
 {
     Config config;
 
+    auto default_path = Config::get_default_path();
+    if (!default_path.empty() && std::filesystem::exists(default_path)) {
+        std::cerr << "Loading configuration from default path: "
+                  << default_path << "\n";
+        config = Config::load_from_file(default_path.string());
+    }
+
     // Load from config file if specified
     auto config_path = program_.get<std::string>("--config");
     if (!config_path.empty()) {
@@ -121,8 +130,13 @@ Config Cli::build_config() const
     config.library_filters = program_.get<std::vector<std::string>>("--library");
     config.output_file = program_.get<std::string>("--output");
     config.output_format = format_from_string(program_.get<std::string>("--format"));
-    config.verbose = program_.get<bool>("--verbose");
-    config.recursive = !program_.get<bool>("--no-recursive");
+
+    // Parse explicit flags
+    if (program_.get<bool>("--verbose"))
+        config.verbose = program_.get<bool>("--verbose");
+
+    if (!program_.get<bool>("--no-recursive"))
+        config.recursive = !program_.get<bool>("--no-recursive");
 
     // Parse architecture filter
     auto arch_str = program_.get<std::string>("--arch");

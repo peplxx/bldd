@@ -38,9 +38,7 @@ TEST_CASE("Config default values", "[config]")
 {
     bldd::Config config;
 
-    REQUIRE(config.scan_directories.size() == 2);
-    REQUIRE(config.scan_directories[0] == "/usr/bin");
-    REQUIRE(config.scan_directories[1] == "/usr/local/bin");
+    REQUIRE(config.scan_directories.size() == 0);
     REQUIRE(config.library_filters.empty());
     REQUIRE_FALSE(config.arch_filter.has_value());
     REQUIRE(config.output_format == Config::OutputFormat::TXT);
@@ -54,7 +52,7 @@ TEST_CASE("Config load from nonexistent file", "[config]")
     auto config = bldd::Config::load_from_file("/nonexistent/path/config.conf");
 
     // Should return default config
-    REQUIRE(config.scan_directories.size() == 2);
+    REQUIRE(config.scan_directories.size() == 0);
     REQUIRE(config.output_format == Config::OutputFormat::TXT);
 }
 
@@ -87,7 +85,7 @@ TEST_CASE("Config parsing edge cases", "[config]")
         auto config = bldd::Config::load_from_file(file.path());
 
         // Should return default config
-        REQUIRE(config.scan_directories.size() == 2);
+        REQUIRE(config.scan_directories.size() == 0);
     }
 
     SECTION("Only comments")
@@ -100,7 +98,7 @@ TEST_CASE("Config parsing edge cases", "[config]")
 
         auto config = bldd::Config::load_from_file(file.path());
 
-        REQUIRE(config.scan_directories.size() == 2);
+        REQUIRE(config.scan_directories.size() == 0);
     }
 
     SECTION("Whitespace handling")

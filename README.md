@@ -86,6 +86,9 @@ bldd -d /opt --no-recursive
 
 BLDD supports [configuration files](./config/bldd.conf.example) for persistent settings.
 
+By default, BLDD looks for a configuration file at `~/.config/bldd/bldd.conf`.
+You can override this with the `--config` flag.
+
 ## Testing
 
 BLDD includes unit and end-to-end tests:
