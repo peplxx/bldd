@@ -11,10 +11,9 @@ add_library(bldd_lib STATIC
     ${bldd_lib_sources}
 )
 
-
 target_link_libraries(bldd_lib
     PRIVATE
-    elf_support
+    $<IF:$<CONFIG:DEBUG>, elf_support, LIEF::LIEF>
     project_options
     project_warnings
     Threads::Threads
