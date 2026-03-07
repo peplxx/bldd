@@ -14,9 +14,55 @@
 - Configuration file support
 
 ## Installation
-
 <details>
-<summary>Build from source</summary>
+<summary>From Releases</summary>
+
+### From Release
+
+Download the latest prebuilt binary from the [releases page](https://github.com/peplxx/bldd/releases):
+
+#### Linux (x86_64)
+```bash
+# Download and extract
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-linux-x86_64.tar.gz | tar xz
+
+# Make it executable
+chmod +x bldd
+
+# Move to PATH (optional)
+sudo mv bldd /usr/local/bin/
+```
+> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
+
+#### Macos (Intel)
+```bash
+# Download and extract
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-x86_64.tar.gz | tar xz
+
+# Make it executable
+chmod +x bldd
+
+# Move to PATH (optional)
+sudo mv bldd /usr/local/bin/
+```
+> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
+
+#### Macos (Apple Silicon)
+```bash
+# Download and extract
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-aarch64.tar.gz | tar xz
+
+# Make it executable
+chmod +x bldd
+
+# Move to PATH (optional)
+sudo mv bldd /usr/local/bin/
+```
+> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
+
+</details>
+<details>
+<summary>From Sources</summary>
 
 ### Requirements
 
@@ -35,12 +81,42 @@ cd bldd
 cmake -B build
 cmake --build build
 
-# Install (optional)
-cd build
-sudo make install
+ln -s $(pwd)/build/bin/bldd ~/.local/bin/bldd
 ```
 
 </details>
+
+## Quick Example
+
+Find all executables in `/usr/bin` that depend on OpenSSL libraries:
+
+```bash
+bldd -d /usr/bin -l libssl -l libcrypto
+```
+### Output:
+```
+libcrypto.46.dylib [x86_64] (31 execs):
+    libcrypto.46.dylib -> /usr/bin/ssh
+    libcrypto.46.dylib -> /usr/bin/scp
+    libcrypto.46.dylib -> /usr/bin/sftp
+    libcrypto.46.dylib -> /usr/bin/ssh-keygen
+    libcrypto.46.dylib -> /usr/bin/ssh-add
+    libcrypto.46.dylib -> /usr/bin/ssh-agent
+    libcrypto.46.dylib -> /usr/bin/ssh-keyscan
+    libcrypto.46.dylib -> /usr/bin/openssl
+    libcrypto.46.dylib -> /usr/bin/ocspcheck
+    ... (22 more executables)
+
+libssl.48.dylib [x86_64] (4 execs):
+    libssl.48.dylib -> /usr/bin/openssl
+    libssl.48.dylib -> /usr/bin/ocspcheck
+    libssl.48.dylib -> /usr/bin/newaliases
+    libssl.48.dylib -> /usr/bin/mailq
+
+----------------------------------------
+libs total: 2
+execs total: 31
+```
 
 ## Usage
 
@@ -72,11 +148,10 @@ bldd -d /opt --no-recursive
 | Option | Description |
 |--------|-------------|
 | `-d, --directory` | Directory to scan for executables (multiple allowed) |
-| `-l, --library` | Library name to search for (multiple allowed, partial match) |
+| `-l, --library` | Library filter to search for (multiple allowed, partial match, all allowed) |
 | `-a, --arch` | Filter by architecture: x86, x86_64, armv7, aarch64 |
 | `-o, --output` | Output file for the report (default: stdout) |
-| `-f, --format` | Output format: txt |
-| `--bformat` | Filter by binary format: elf, macho, all |
+| `--bformat` | Filter by binary format: `elf`, `macho`, `all` |
 | `-c, --config` | Path to configuration file |
 | `-v, --verbose` | Enable verbose output |
 | `--no-recursive` | Do not scan directories recursively |
@@ -87,6 +162,7 @@ bldd -d /opt --no-recursive
 BLDD supports [configuration files](./config/bldd.conf.example) for persistent settings.
 
 By default, BLDD looks for a configuration file at `~/.config/bldd/bldd.conf`.
+
 You can override this with the `--config` flag.
 
 ## Testing
