@@ -63,7 +63,7 @@ jobs:
       - name: Install Build Dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install cmake ninja # Assuming Xcode provides gcc/clang
+          brew install cmake ninja
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
@@ -86,8 +86,6 @@ jobs:
       - name: Configure CMake (Cross - Linux aarch64)
         if: matrix.use_cross == true && runner.os == 'Linux'
         run: |
-          # Use toolchain file or explicit flags
-          # Example using explicit flags (adjust if needed)
           cmake -B build \
             -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
             -DBUILD_TESTING=OFF \
@@ -100,6 +98,16 @@ jobs:
       - name: Build
         run: |
           cmake --build build --config ${{ env.CMAKE_BUILD_TYPE }} -j $(nproc)
+
+      - name: Strip (Native)
+        if: matrix.use_cross != true
+        run: |
+          strip build/bin/${{ env.APP_NAME }}
+
+      - name: Strip (Cross - Linux aarch64)
+        if: matrix.use_cross == true && runner.os == 'Linux'
+        run: |
+          aarch64-linux-gnu-strip build/bin/${{ env.APP_NAME }}
 
       - name: Prepare Artifact Directory
         run: |
@@ -137,7 +145,6 @@ jobs:
       - name: Generate Release Notes
         run: |
           echo "Release Notes for ${{ github.ref_name }}" > release_notes.md
-          git log --oneline $(git describe --tags --abbrev=0 HEAD^)..HEAD >> release_notes.md
 
       - name: Create GitHub Release
         id: create_release

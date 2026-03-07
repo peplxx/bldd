@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential ninja-build
+          sudo apt-get install -y build-essential ninja-build catch2
 
       - name: Cache CMake build
         uses: actions/cache@v4
@@ -74,7 +74,8 @@ jobs:
       - name: Configure CMake
         run: |
           cmake -B build -S . \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -G Ninja
@@ -84,7 +85,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake --build build --config Release -j $(nproc)
+          cmake --build build -j $(nproc)
 
       - name: Run tests
         run: |
