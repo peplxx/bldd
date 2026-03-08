@@ -12,19 +12,19 @@
 - Configurable output formats
 - Verbose and recursive scanning options
 - Configuration file support
+- Binary symlinks handling
 
 ## Installation
 <details>
 <summary>From Releases</summary>
 
 ### From Release
-
 Download the latest prebuilt binary from the [releases page](https://github.com/peplxx/bldd/releases):
 
 #### Linux (x86_64)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-linux-x86_64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-linux-x86_64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
@@ -32,12 +32,11 @@ chmod +x bldd
 # Move to PATH (optional)
 sudo mv bldd /usr/local/bin/
 ```
-> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
 
 #### Macos (Intel)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-x86_64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-macos-x86_64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
@@ -45,12 +44,11 @@ chmod +x bldd
 # Move to PATH (optional)
 sudo mv bldd /usr/local/bin/
 ```
-> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
 
 #### Macos (Apple Silicon)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-aarch64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-macos-aarch64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
@@ -58,7 +56,7 @@ chmod +x bldd
 # Move to PATH (optional)
 sudo mv bldd /usr/local/bin/
 ```
-> Note: Replace v0.2.1 with the [latest version](https://github.com/peplxx/bldd/releases/latest)
+
 
 </details>
 <details>
@@ -141,6 +139,9 @@ bldd -d /usr/bin -v
 
 # Scan without recursion
 bldd -d /opt --no-recursive
+
+# Scan without symlinks
+bldd -d /usr/bin --no-symlinks
 ```
 
 ### Options
@@ -155,6 +156,7 @@ bldd -d /opt --no-recursive
 | `-c, --config` | Path to configuration file |
 | `-v, --verbose` | Enable verbose output |
 | `--no-recursive` | Do not scan directories recursively |
+| `--no-symlinks` | Do not scan symlinks in directories |
 | `--examples` | Show usage examples |
 
 ## Configuration File

@@ -95,6 +95,8 @@ Config Config::load_from_file(std::string const& config_path)
             config.verbose = parse_bool(value);
         } else if (key == "recursive") {
             config.recursive = parse_bool(value);
+        } else if (key == "symlinks") {
+            config.symlinks = parse_bool(value);
         }
     }
 

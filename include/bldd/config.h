@@ -25,6 +25,7 @@ struct Config {
     std::optional<BinaryFormat> format_filter; // Filter by binary format (nullopt = all)
 
     bool verbose = false;
+    bool symlinks = true;
     bool recursive = true;
 
     Config()

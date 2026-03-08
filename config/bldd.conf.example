@@ -16,3 +16,6 @@ verbose=false
 
 # Scan directories recursively
 recursive=true
+
+# Scan symlinks in directories
+symlinks=true
