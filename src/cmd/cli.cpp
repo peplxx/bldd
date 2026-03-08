@@ -7,7 +7,7 @@ namespace bldd::cmd {
 
 namespace {
 
-constexpr auto kVersion = "0.2.1";
+constexpr auto kVersion = "0.2.2";
 
 constexpr auto kDescription = "Backward LDD - Find all executable files that use specified shared libraries.\n"
                               "This tool scans directories for ELF executables and reports which executables\n"

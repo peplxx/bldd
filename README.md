@@ -24,7 +24,7 @@ Download the latest prebuilt binary from the [releases page](https://github.com/
 #### Linux (x86_64)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-linux-x86_64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-linux-x86_64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
@@ -36,7 +36,7 @@ sudo mv bldd /usr/local/bin/
 #### Macos (Intel)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-x86_64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-macos-x86_64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
@@ -48,7 +48,7 @@ sudo mv bldd /usr/local/bin/
 #### Macos (Apple Silicon)
 ```bash
 # Download and extract
-curl -L https://github.com/peplxx/bldd/releases/download/v0.2.1/bldd-macos-aarch64.tar.gz | tar xz
+curl -L https://github.com/peplxx/bldd/releases/download/v0.2.2/bldd-macos-aarch64.tar.gz | tar xz
 
 # Make it executable
 chmod +x bldd
