@@ -33,6 +33,9 @@ EXAMPLES:
   # Scan without recursion
   bldd -d /opt --no-recursive
 
+  # Scan without symlinks
+  bldd -d /usr/bin --no-symlinks
+
 ARCHITECTURES:
   Supported: x86 (i386), x86_64 (amd64), armv7, aarch64 (arm64)
 
@@ -87,6 +90,11 @@ void Cli::setup_arguments()
         .default_value(false)
         .implicit_value(true);
 
+    program_.add_argument("--no-symlinks")
+        .help("Do not scan symlinks in directories")
+        .default_value(false)
+        .implicit_value(true);
+
     program_.add_argument("--no-recursive")
         .help("Do not scan directories recursively")
         .default_value(false)
@@ -135,8 +143,11 @@ Config Cli::build_config() const
     if (program_.get<bool>("--verbose"))
         config.verbose = program_.get<bool>("--verbose");
 
-    if (!program_.get<bool>("--no-recursive"))
+    if (program_.get<bool>("--no-recursive"))
         config.recursive = !program_.get<bool>("--no-recursive");
+
+    if (program_.get<bool>("--no-symlinks"))
+        config.symlinks = !program_.get<bool>("--no-symlinks");
 
     // Parse architecture filter
     auto arch_str = program_.get<std::string>("--arch");

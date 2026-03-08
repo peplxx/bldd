@@ -4,6 +4,7 @@
 #include "types.h"
 #include <functional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace bldd {
@@ -27,7 +28,12 @@ public:
 private:
     static void default_callback(std::string const& filename, size_t index, size_t total);
 
-    std::vector<std::string> find_all_files(std::string const& directory) const;
+    void process_entry(std::filesystem::directory_entry const& entry,
+        std::vector<std::string>& files,
+        std::unordered_set<std::string>& processed_paths) const;
+
+    std::vector<std::string> find_all_files(std::string const& directory,
+        std::unordered_set<std::string>& processed_paths) const;
 
     bool matches_library_filter(std::string const& lib_name) const;
 
